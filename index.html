@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мои наклейки</title>
+<style>
+:root{--bg:#f5f3fb;--panel:#fff;--ink:#28243a;--muted:#716c82;--accent:#7257d8;--line:#e6e1f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:24px max(20px,calc((100% - 1120px)/2));background:linear-gradient(120deg,#7257d8,#a18be9);color:white}
+header h1{margin:0 0 4px;font-size:clamp(25px,4vw,36px)}header p{margin:0;opacity:.92}
+main{max-width:1120px;margin:24px auto;padding:0 18px;display:grid;grid-template-columns:minmax(280px,390px) 1fr;gap:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 6px 24px #33205c0a}
+h2{font-size:19px;margin:0 0 16px}.field{margin:0 0 14px}label{display:block;font-weight:650;font-size:14px;margin-bottom:6px}
+input,select,button{font:inherit}input[type=text],input[type=number],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink)}
+input[type=file]{width:100%;font-size:14px}input[type=color]{width:52px;height:38px;border:0;background:none;padding:0}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1;min-width:0}
+.help{color:var(--muted);font-size:13px;margin:5px 0 0}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button{border:0;border-radius:11px;padding:11px 15px;background:var(--accent);color:white;font-weight:700;cursor:pointer}
+button.secondary{background:#eeeaf8;color:#4d3b9c}button:hover{filter:brightness(.97)}
+.preview-wrap{display:grid;place-items:center;min-height:420px;background:#f0edf6;border-radius:14px;padding:20px;overflow:hidden}
+canvas{max-width:100%;height:auto;box-shadow:0 8px 25px #28243a24;background:white}
+.status{font-size:13px;color:var(--muted);margin-top:12px}
+footer{max-width:1120px;margin:0 auto 28px;padding:0 18px;color:var(--muted);font-size:13px}
+@media(max-width:780px){main{grid-template-columns:1fr}.preview-wrap{min-height:300px}}
+</style>
+</head>
+<body>
+<header><h1>Мои наклейки</h1><p>Простой редактор персональных наклеек — без регистрации и установки.</p></header>
+<main>
+<section class="panel">
+<h2>Настройки наклейки</h2>
+<div class="field"><label for="photo">1. Добавить фотографию</label><input id="photo" type="file" accept="image/*"><p class="help">Фотография обрабатывается прямо в браузере и никуда не отправляется.</p></div>
+<div class="field"><label for="title">2. Имя или заголовок</label><input id="title" type="text" maxlength="42" value="Для тебя!"></div>
+<div class="field"><label for="subtitle">Дополнительная надпись</label><input id="subtitle" type="text" maxlength="70" value="С любовью"></div>
+<div class="row">
+<div class="field"><label for="width">Ширина (мм)</label><input id="width" type="number" min="20" max="300" value="160"></div>
+<div class="field"><label for="height">Высота (мм)</label><input id="height" type="number" min="20" max="300" value="84"></div>
+</div>
+<div class="row">
+<div class="field"><label for="bg">Цвет фона</label><input id="bg" type="color" value="#fff1f5"></div>
+<div class="field"><label for="accent">Цвет текста</label><input id="accent" type="color" value="#713b59"></div>
+</div>
+<div class="field"><label for="layout">Расположение фотографии</label><select id="layout"><option value="left">Слева</option><option value="right">Справа</option><option value="top">Сверху</option></select></div>
+<div class="actions"><button id="download">Скачать PNG</button><button class="secondary" id="reset">Сбросить</button></div>
+<p class="help">PNG создаётся с разрешением 300 точек на дюйм (300 DPI), в выбранном физическом размере.</p>
+</section>
+<section class="panel">
+<h2>Предварительный просмотр</h2>
+<div class="preview-wrap"><canvas id="canvas" width="1890" height="992" aria-label="Предпросмотр наклейки"></canvas></div>
+<div class="status" id="status" role="status">Добавь фотографию и измени текст — макет обновится автоматически.</div>
+</section>
+</main>
+<footer>Версия 1.0 · Бесплатный проект с открытым исходным кодом · Лицензия MIT</footer>
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $('canvas'), ctx = canvas.getContext('2d');
+let photo = null;
+const DPI = 300, MM_PER_INCH = 25.4;
+function dimensions(){
+  const w = Math.max(20, Math.min(300, Number($('width').value)||160));
+  const h = Math.max(20, Math.min(300, Number($('height').value)||84));
+  return {w,h,pw:Math.round(w/MM_PER_INCH*DPI),ph:Math.round(h/MM_PER_INCH*DPI)};
+}
+function roundedRect(x,y,w,h,r){
+  ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
+}
+function drawPhoto(x,y,w,h){
+  if(!photo){ctx.fillStyle='#e8dfee';roundedRect(x,y,w,h,26);ctx.fillStyle='#6f6478';ctx.textAlign='center';ctx.font=`bold ${Math.min(w,h)*.12}px system-ui`;ctx.fillText('ВАШЕ ФОТО',x+w/2,y+h/2);return;}
+  const scale=Math.max(w/photo.width,h/photo.height), sw=photo.width*scale, sh=photo.height*scale;
+  ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,26);ctx.clip();ctx.drawImage(photo,x+(w-sw)/2,y+(h-sh)/2,sw,sh);ctx.restore();
+}
+function draw(){
+ const d=dimensions();canvas.width=d.pw;canvas.height=d.ph;
+ const W=canvas.width,H=canvas.height, pad=Math.round(Math.min(W,H)*.055);
+ ctx.fillStyle=$('bg').value;ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(5,Math.round(Math.min(W,H)*.012));ctx.strokeRect(pad/2,pad/2,W-pad,H-pad);
+ const layout=$('layout').value, photoBox={};
+ if(layout==='top'){photoBox.x=pad*2;photoBox.y=pad*1.4;photoBox.w=W-pad*4;photoBox.h=H*.48;}
+ else {photoBox.w=W*.34;photoBox.h=H-pad*2.8;photoBox.x=layout==='left'?pad*1.5:W-photoBox.w-pad*1.5;photoBox.y=pad*1.4;}
+ drawPhoto(photoBox.x,photoBox.y,photoBox.w,photoBox.h);
+ ctx.fillStyle=$('accent').value;ctx.textAlign='center';ctx.textBaseline='middle';
+ const title=$('title').value.trim()||' ';
+ const sub=$('subtitle').value.trim();
+ if(layout==='top'){
+   const base=photoBox.y+photoBox.h+H*.16;
+   ctx.font=`700 ${Math.round(H*.105)}px system-ui`;ctx.fillText(title,W/2,base,W-pad*3);
+   if(sub){ctx.font=`500 ${Math.round(H*.055)}px system-ui`;ctx.fillText(sub,W/2,base+H*.105,W-pad*3);}
+ } else {
+   const tx=layout==='left'?photoBox.x+photoBox.w+(W-photoBox.x-photoBox.w)/2:photoBox.x/2;
+   const maxW=W*.52;
+   ctx.font=`700 ${Math.round(H*.12)}px system-ui`;wrapText(title,tx,H*.44,maxW,H*.14);
+   if(sub){ctx.font=`500 ${Math.round(H*.065)}px system-ui`;wrapText(sub,tx,H*.68,maxW,H*.09);}
+ }
+ $('status').textContent=`Размер макета: ${d.w} × ${d.h} мм · ${d.pw} × ${d.ph} пикселей · 300 DPI`;
+}
+function wrapText(text,x,y,maxWidth,lineHeight){
+ const words=text.split(/\s+/);let line='', lines=[];
+ for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}
+ if(line)lines.push(line);
+ const start=y-(lines.length-1)*lineHeight/2;lines.forEach((l,i)=>ctx.fillText(l,x,start+i*lineHeight,maxWidth));
+}
+['title','subtitle','width','height','bg','accent','layout'].forEach(id=>$(id).addEventListener('input',draw));
+$('photo').addEventListener('change',e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ if(!file.type.startsWith('image/')){$('status').textContent='Пожалуйста, выбери файл изображения.';return;}
+ const url=URL.createObjectURL(file), img=new Image();
+ img.onload=()=>{photo=img;URL.revokeObjectURL(url);draw();};
+ img.onerror=()=>{$('status').textContent='Не удалось открыть это изображение.';URL.revokeObjectURL(url);};
+ img.src=url;
+});
+$('download').addEventListener('click',()=>{
+ draw();const a=document.createElement('a');a.download='moi-nakleyki.png';a.href=canvas.toDataURL('image/png');a.click();
+});
+$('reset').addEventListener('click',()=>{
+ $('photo').value='';photo=null;$('title').value='Для тебя!';$('subtitle').value='С любовью';$('width').value=160;$('height').value=84;$('bg').value='#fff1f5';$('accent').value='#713b59';$('layout').value='left';draw();
+});
+draw();
+</script>
+</body>
+</html>
