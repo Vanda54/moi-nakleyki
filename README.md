@@ -1,5 +1,7 @@
 # Мои наклейки
+## Why it matters
 
+Moi Nakleyki helps people create their own custom stickers easily. Users can upload their photos, add text, and design unique stickers. The project is made for everyone, including parents and people who enjoy creative activities. Anyone can use it to make stickers for themselves, their family, and friends. It is a simple way to create personal and meaningful gifts. The project has also been updated with the ability to add text, giving users more creative freedom.
 Простой русскоязычный редактор персональных наклеек. Работает локально в браузере: не требует регистрации, сервера или установки программ.
 
 ## Возможности
